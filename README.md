@@ -26,7 +26,7 @@ npm run dev
 2. F450 총질량 1.4 kg, 직경 254 mm, 자유 공간 호버, 기체에서 2 m 떨어진 세 지점을 기준으로 비교했습니다.
 3. [모델 재계산](tools/compare-presets.mjs)의 평균 예측치는 오픈 2엽 61.0, 토로이달 2루프 62.9, 넓은 간격형 63.2 dB(A)였습니다. 별도의 [2~5엽 최적화](designs/README.md)에서는 5엽이 52.0 dB(A)로 가장 낮았습니다. 실물 시연은 분홍색 토로이달형으로 진행했습니다.
 
-![토로이달 형상](media/toroidal.png)
+![Rotor Lab 3D에서 F450 호버와 가상 소음계가 표시된 화면](media/simulator.png)
 
 ## 실물 영상에서 확인한 결과
 
