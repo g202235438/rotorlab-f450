@@ -4,7 +4,7 @@
 
 F450 프로펠러의 형상과 예상 소음을 시뮬레이터에서 비교하고, 분홍색 토로이달 2루프 시제품을 3D 프린팅해 기본형과 실제 회전음을 비교했습니다.
 
-[온라인 블라인드 A/B 설문](https://f450-listening-ab.bubblyparsnip5.chatgpt.site/)에서 두 실제 녹음을 듣고 익명으로 응답할 수 있습니다.
+[A/B 설문 참여](https://f450-listening-ab.bubblyparsnip5.chatgpt.site/) · [설문 결과 보기](evidence/survey-results.md)
 
 ## 데모 실행
 
@@ -51,7 +51,7 @@ npm run dev
 | 3D 형상과 예상값 | [시뮬레이터 문서](SIMULATOR.md), [STL](hover/), [모델 재계산](tools/compare-presets.mjs) | 1.4 kg 자유 공간 호버 조건의 모델 예측 |
 | 실물 회전과 녹음 | [시연 영상](media/demo.mp4), [비교 구간](evidence/windows.csv), [음향 결과](dist/evidence/results.json) | 두 녹음 쌍의 후반 3초 |
 | 저감 목표와 변형 예시 | [설계도](dist/examples/assets/) | 모터당 350 gf 기준, 3 dBA 저감 목표 |
-| 듣기 선호 | [블라인드 청취 페이지](http://127.0.0.1:5174/evidence/index.html) | 참가자 투표로 확인 가능, 기존 선호도 미집계 |
+| 듣기 선호 | [블라인드 A/B 설문 결과](evidence/survey-results.md) | 재생 RMS를 맞춘 녹음의 청취 평가 |
 
 ## 재현
 
