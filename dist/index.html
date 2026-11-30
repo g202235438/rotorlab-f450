@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rotor Lab 3D</title>
+  <meta name="description" content="F450 쿼드콥터 프로펠러 도안의 비행과 실내 소음을 3D로 시뮬레이션합니다.">
+  <link rel="icon" type="image/svg+xml" href="./rotor.svg"><link rel="stylesheet" href="./sim/sim.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
+</head>
+<body>
+  <canvas id="world" aria-label="실내 비행 3D 장면"></canvas>
+  <div id="labels" aria-hidden="true"><div class="tag mic-tag" id="mic-tag"><b>--</b><small>dB(A) · 마이크</small></div><div class="tag drone-tag" id="drone-tag"></div></div>
+
+  <header class="hud-top">
+    <a class="brand" href="./index.html"><img src="./rotor.svg" alt=""><span>ROTOR<em>LAB</em><small>3D 비행 · 소음 시뮬레이터</small></span></a>
+    <nav class="modes" role="tablist" aria-label="시뮬레이션 모드">
+      <button role="tab" data-mode="quad" aria-selected="true">F450 비행</button>
+      <button role="tab" data-mode="bench" aria-selected="false">단일 모터 벤치</button>
+    </nav>
+    <div class="status" id="status"><i></i><span>준비 중</span><b class="progress"><s></s></b></div>
+    <div class="top-links"><button class="ghost" id="open-sheet">분석</button><a class="ghost" href="./lab.html">상세 실험실</a></div>
+  </header>
+
+  <aside class="dock left" id="dock-left" aria-label="설정">
+    <div class="tabs" role="tablist"><button role="tab" data-tab="craft" aria-selected="true">기체</button><button role="tab" data-tab="room" aria-selected="false">환경</button><button role="tab" data-tab="model" aria-selected="false">모델</button></div>
+    <div class="tab-body" data-body="craft">
+      <h3>프로펠러</h3>
+      <div class="props" id="props"></div>
+      <label class="upload"><input type="file" id="upload" accept=".stl,.3mf" multiple hidden><span>＋ STL · 3MF 불러오기</span></label>
+      <div class="prop-info" id="prop-info"></div>
+      <div class="field-row"><label>실제 직경 <small>mm</small><input type="number" id="diameter" min="50" max="600" step="1"></label><label>회전축<select id="axis"><option>X</option><option>Y</option><option>Z</option></select></label></div>
+      <h3 class="quad-only">기체</h3>
+      <label class="slider quad-only">총 비행 질량 <output id="mass-out"></output><input type="range" id="mass" min="0.6" max="2.6" step="0.01"></label>
+      <h3>운전</h3>
+      <div class="seg" id="op-mode"><button data-op="hover">자동 호버 추력</button><button data-op="rpm">수동 RPM</button></div>
+      <label class="slider" id="rpm-field">회전수 <output id="rpm-out"></output><input type="range" id="rpm" min="0" max="12000" step="50"></label>
+      <p class="hint" id="op-hint"></p>
+    </div>
+    <div class="tab-body" data-body="room" hidden>
+      <h3>공간</h3>
+      <label>공간 프리셋<select id="preset"><option value="class">교실 6 × 5 × 3 m</option><option value="hall">큰 강의실 12 × 9 × 3.6 m</option><option value="living">거실 5 × 4 × 2.4 m</option><option value="ware">콘크리트 창고 14 × 10 × 6 m</option><option value="dead">흡음 처리실 6 × 5 × 3 m</option><option value="field">야외 잔디밭 40 × 40 m</option><option value="custom">사용자 정의</option></select></label>
+      <div class="field-row three"><label>너비<input type="number" data-env="width" min="2" max="30" step=".1"></label><label>길이<input type="number" data-env="length" min="2" max="30" step=".1"></label><label>높이<input type="number" data-env="height" min="2" max="12" step=".1"></label></div>
+      <p class="hint outdoor-only">야외: 너비·길이 = 비행 구역, 높이 = 고도 제한. 벽이 없고 지면 반사만 계산합니다.</p>
+      <label class="outdoor-only">지면<select id="ground"><option value="grass">잔디 (흡음성)</option><option value="soil">다져진 흙</option><option value="hard">아스팔트·콘크리트 (반사성)</option></select></label>
+      <h3 class="indoor-only">표면 재질</h3>
+      <div class="field-row two indoor-only" id="materials"></div>
+      <label class="indoor-only">반사 계산 차수 <select data-env="order"><option value="0">직접음 + 확산 잔향</option><option value="1">1차 반사</option><option value="2">2차 반사</option><option value="3">3차 반사 (느림)</option></select></label>
+      <h3>위치 <small>왼쪽 벽 · 앞 벽 · 바닥 기준 m · 장면에서 끌어서 이동</small></h3>
+      <div class="field-row three"><label>기체 X<input type="number" data-env="sx" step=".05"></label><label>기체 Z<input type="number" data-env="sz" step=".05"></label><label>호버 높이<input type="number" data-env="sy" step=".05"></label></div>
+      <div class="field-row three"><label>마이크 X<input type="number" data-env="mx" step=".05"></label><label>마이크 Z<input type="number" data-env="mz" step=".05"></label><label>마이크 높이<input type="number" data-env="my" step=".05"></label></div>
+      <h3>대기</h3>
+      <div class="field-row three"><label>온도 °C<input type="number" data-air="temperature" min="-10" max="45" step="1"></label><label>습도 %<input type="number" data-air="humidity" min="0" max="100" step="1"></label><label>기압 hPa<input type="number" data-air="hpa" min="800" max="1100" step="1"></label></div>
+      <label class="slider">배경 소음 (환기·외부) <output id="bg-out"></output><input type="range" id="background" min="20" max="55" step="1"></label>
+    </div>
+    <div class="tab-body" data-body="model" hidden>
+      <h3>공력·음향 모델</h3>
+      <label class="check"><input type="checkbox" id="frame"><span>프레임 암 간섭 (비정상 하중)</span></label>
+      <div class="field-row two"><label>암 폭 mm<input type="number" id="arm-width" min="5" max="60" step="1"></label><label>회전면–암 거리 mm<input type="number" id="arm-drop" min="10" max="120" step="1"></label></div>
+      <label>날개 경계층<select id="tripped"><option value="true">난류 경계층 (기본)</option><option value="false">자연 천이 + 층류 와류 흘림 (LBL-VS)</option></select></label>
+      <p class="hint">LBL-VS는 저 레이놀즈 수에서 10~16 kHz "삐익" 소리를 예측하지만 회전 프로펠러에서는 과대평가가 잦습니다. 실측 스펙트럼에 그 봉우리가 보일 때만 켜세요.</p>
+      <h3>형상 가정 실험 <small>도안 파일은 그대로 두고 계산에서만 날개 단면을 바꿉니다 (선택한 도안에만 적용)</small></h3>
+      <label class="slider">피치 추가 <output id="gm-pitch-out"></output><input type="range" id="gm-pitch" min="-4" max="8" step="0.5"></label>
+      <label class="slider">날개 폭(시위) 배율 <output id="gm-chord-out"></output><input type="range" id="gm-chord" min="0.7" max="1.6" step="0.05"></label>
+      <button type="button" class="ghost" id="gm-reset">원래 형상으로</button>
+      <p class="hint">3D 화면의 프로펠러 모양은 원본 그대로 보입니다. 결과가 좋으면 CAD에서 같은 만큼 피치·폭을 바꿔 다시 불러오세요.</p>
+      <h3>소리 사실감</h3>
+      <label class="slider">프로펠러 제작 편차 <output id="imbalance-out"></output><input type="range" id="imbalance" min="0" max="10" step="0.5"></label>
+      <label class="slider">비행 제어 흔들림 (모터 RPM) <output id="warble-out"></output><input type="range" id="warble" min="0" max="3" step="0.1"></label>
+      <label class="slider">유입 난류 (하중 변동) <output id="turbulence-out"></output><input type="range" id="turbulence" min="0" max="12" step="1"></label>
+      <label class="check"><input type="checkbox" id="motor-on"><span>모터 전자기음 (고음 윙~)</span></label>
+      <label class="slider">모터 소음 파워 LwA (모터당) <output id="motor-lwa-out"></output><input type="range" id="motor-lwa" min="35" max="75" step="1"></label>
+      <div class="field-row three"><label>극 쌍<input type="number" id="motor-pairs" min="1" max="30" step="1"></label><label>모터 KV<input type="number" id="motor-kv" min="100" max="5000" step="10"></label><label>배터리 셀<input type="number" id="cells" min="1" max="12" step="1"></label></div>
+      <p class="hint">기본값: F450 키트 2212 920KV (12N14P, 극 쌍 7), 3S. KV × 전압으로 최대 RPM을 제한합니다.</p>
+      <h3>실측 보정</h3>
+      <label class="check"><input type="checkbox" id="cal-apply"><span>저장된 실측 보정 적용 (공력 + 소음)</span></label>
+      <p class="hint" id="aero-info"></p>
+      <p class="hint" id="cal-info">이 도안의 보정이 없습니다. 분석 → 실측 보정에서 녹음으로 만드세요.</p>
+      <label>계산 정밀도<select id="precision"><option value="fast">빠름</option><option value="std" selected>표준</option><option value="high">정밀</option></select></label>
+      <label class="slider">관찰용 회전 속도 <output id="play-out"></output><input type="range" id="playback" min="0.005" max="0.1" step="0.005"></label>
+      <div class="model-notes">
+        <p><b>공력</b> 메시 단면 → 날개요소-운동량 이론(BEM), Prandtl 끝 손실, 저 레이놀즈 익형 경험식, 지면 효과.</p>
+        <p><b>톤 소음</b> Farassat 1A (두께 + 하중, 근거리 항 포함) · 암 간섭 비정상 하중.</p>
+        <p><b>광대역</b> BPM 자기소음: 난류 경계층-뒷전, 박리, 층류 와류 흘림, 끝 와류 · 도플러.</p>
+        <p><b>실내</b> 영상 음원 반사 + 공기 흡음(ISO 9613-1) + 확산 잔향 꼬리.</p>
+        <p><b>미포함</b> 모터 전자기음, 로터 간 후류 상호작용, 가구 산란, 기체 진동. 실측 WAV로 보정하세요.</p>
+      </div>
+    </div>
+  </aside>
+
+  <aside class="dock right" aria-label="가상 소음계">
+    <section class="slm">
+      <div class="slm-head"><span>RL-1 가상 소음계</span><span class="badge" id="slm-badge">FAST</span></div>
+      <div class="slm-screen">
+        <div class="slm-main"><span id="slm-value">--.-</span><span class="slm-unit"><b id="slm-wt">dB(A)</b><small id="slm-tw">LAF</small></span></div>
+        <div class="slm-bar"><i id="slm-bar"></i><b id="slm-peak"></b></div>
+        <div class="slm-scale"><span>30</span><span>50</span><span>70</span><span>90</span><span>110</span></div>
+        <div class="slm-row"><span>Leq <b id="s-leq">--</b></span><span>Max <b id="s-max">--</b></span><span>Min <b id="s-min">--</b></span></div>
+      </div>
+      <div class="slm-controls">
+        <div class="seg small" id="weighting"><button data-w="A" aria-pressed="true">A</button><button data-w="C">C</button><button data-w="Z">Z</button></div>
+        <button class="play" id="listen" disabled><span>▶</span> 듣기</button>
+        <input type="range" id="volume" min="0" max="1" step="0.01" value="0.5" aria-label="재생 음량">
+      </div>
+      <dl class="slm-stats">
+        <div><dt>LA10</dt><dd id="s-l10">--</dd></div><div><dt>LA90</dt><dd id="s-l90">--</dd></div><div><dt>LCpeak</dt><dd id="s-peak">--</dd></div>
+        <div><dt>LZeq</dt><dd id="s-lz">--</dd></div><div><dt>음향 파워 LWA</dt><dd id="s-lwa">--</dd></div><div><dt>잔향 RT60</dt><dd id="s-rt">--</dd></div>
+      </dl>
+      <div class="split"><div class="split-bar"><i id="split-tonal"></i><i id="split-bb"></i></div><div class="split-legend"><span><i class="t"></i>톤 <b id="split-t">--</b></span><span><i class="b"></i>광대역 <b id="split-b">--</b></span></div></div>
+      <div class="spec-head"><span>1/3 옥타브 스펙트럼</span><small>막대 Z · 선 A가중 · 주황 = 톤</small></div>
+      <canvas id="spectrum" height="150"></canvas>
+      <div class="spec-head"><span>주요 톤</span><small>ECMA-74 톤 돌출</small></div>
+      <ul class="tones" id="tones"></ul>
+      <p class="fine">재생 음량은 상대값입니다. 수치는 보정된 합성 신호를 소음계 방식(A/C 가중, FAST 125 ms)으로 처리한 값입니다.</p>
+    </section>
+  </aside>
+
+  <div class="scene-tools">
+    <div class="group" aria-label="카메라"><button data-view="orbit" title="기체와 마이크">기본</button><button data-view="room" title="공간 전체">전체</button><button data-view="top" title="위에서">위</button><button data-view="mic" title="마이크 시점">마이크</button><button data-view="chase" title="기체 근접">근접</button></div>
+    <div class="group" aria-label="표시"><button data-toggle="waves" aria-pressed="true">음파</button><button data-toggle="paths" aria-pressed="false">반사 경로</button><button data-toggle="heat" aria-pressed="false">소음 지도</button></div>
+  </div>
+  <div class="keys" id="keys" hidden aria-label="조종 키">
+    <div class="kgroup"><i></i><kbd data-k="KeyW">W</kbd><i></i><kbd data-k="KeyA">A</kbd><kbd data-k="KeyS">S</kbd><kbd data-k="KeyD">D</kbd><small>앞·뒤·좌·우 이동</small></div>
+    <div class="kgroup"><i></i><kbd data-k="ArrowUp">↑</kbd><i></i><kbd data-k="ArrowLeft">←</kbd><kbd data-k="ArrowDown">↓</kbd><kbd data-k="ArrowRight">→</kbd><small>↑↓ 상승·하강 · ←→ 회전</small></div>
+    <div class="kinfo"><span>속도 <b id="k-speed">0.0</b> m/s</span><span>고도 <b id="k-alt">0.00</b> m</span><span>방향 <b id="k-yaw">0</b>°</span><span id="k-state"></span></div>
+  </div>
+  <div class="legend" id="legend" hidden><span id="legend-lo"></span><i></i><span id="legend-hi"></span><small>귀 높이 dB(A) · 직접음+잔향</small></div>
+
+  <footer class="hud-bottom">
+    <div class="flight">
+      <button class="primary" id="takeoff">이륙</button><button id="land">착륙</button><button id="manual" title="키보드로 직접 조종 (WASD · 방향키)">🎮 수동 조종</button>
+      <div class="phase"><small>상태</small><b id="phase">호버</b></div>
+    </div>
+    <div class="tiles" id="tiles"></div>
+  </footer>
+
+  <section class="sheet" id="sheet" hidden aria-label="분석">
+    <div class="sheet-head"><div class="tabs" role="tablist"><button role="tab" data-sheet="blade" aria-selected="true">날개 단면</button><button role="tab" data-sheet="perf" aria-selected="false">성능 곡선</button><button role="tab" data-sheet="compare" aria-selected="false">도안 비교</button><button role="tab" data-sheet="calib" aria-selected="false">실측 보정</button><button role="tab" data-sheet="optim" aria-selected="false">최적 설계</button></div><button class="ghost" id="close-sheet" aria-label="닫기">닫기 ✕</button></div>
+    <div class="sheet-body" data-sheet-body="blade"><canvas id="blade-chart" height="260"></canvas><p class="fine" id="blade-note"></p></div>
+    <div class="sheet-body" data-sheet-body="perf" hidden><canvas id="perf-chart" height="260"></canvas><p class="fine">BEM 정지 추력·축동력. 점선은 현재 운전점, 회색 가로선은 호버 요구 추력입니다.</p></div>
+    <div class="sheet-body" data-sheet-body="compare" hidden><fieldset><legend>비교 조건</legend><label><input type="checkbox" id="compare-installed"> 도안별 실제 장착 질량 적용 (4로터 자동 호버)</label>
+<details id="mass-details"><summary>장착 질량 입력</summary><p>기준품은 F450_01입니다. 설정 질량에 후보와 기준 프로펠러 네 장의 무게 차이를 더합니다. 완성 기체 계량값을 입력하면 우선 적용합니다.</p><div id="candidate-masses"></div></details>
+<label><input type="checkbox" id="compare-positions"> 마이크 중심과 좌우 10 cm를 각각 계산</label></fieldset><div class="compare-actions"><button class="primary" id="run-compare">도안 비교 실행</button><span class="fine" id="compare-note">현재 공간·마이크·질량 조건을 사용합니다.</span></div><div class="table-wrap"><table><thead><tr><th>도안</th><th>방향 · 끝</th><th>RPM</th><th>총 축동력</th><th>FM</th><th>LAeq 예측</th><th>톤 / 광대역</th><th>최강 톤 · 추정 톤/잡음비</th><th>질량 kg / 로터당 N</th><th>좌 / 중심 / 우 dB(A)</th><th>구동 범위</th></tr></thead><tbody id="compare-body"></tbody></table></div></div>
+    <div class="sheet-body" data-sheet-body="calib" hidden>
+      <div class="seg cal-switch" id="cal-switch"><button data-pane="bench" aria-pressed="true">① 추력 시험대 · 공력</button><button data-pane="sound" aria-pressed="false">② 호버 녹음 · 소음</button></div>
+      <div data-pane-body="bench">
+      <div class="cal-grid">
+        <div class="cal-form">
+          <p class="cal-cond" id="bench-cond"></p>
+          <label>시험대 CSV · TSV<input type="file" id="bench-file" accept=".csv,.tsv,.txt,text/csv"></label>
+          <label>또는 붙여넣기 <small>머리글 없으면 RPM, 추력, 토크, 전압, 전류 순서</small><textarea id="bench-text" rows="6" spellcheck="false" placeholder="RPM, Thrust (gf), Torque (N·m), Voltage (V), Current (A)&#10;3000, 190, 0.012, 11.4, 1.2"></textarea></label>
+          <div class="field-row two"><label>추력 단위<select id="bench-tu"><option value="auto">자동 (머리글)</option><option value="N">N</option><option value="gf">g (gf)</option><option value="kgf">kgf</option><option value="lbf">lbf</option></select></label><label>토크 단위<select id="bench-qu"><option value="auto">자동 (머리글)</option><option value="N·m">N·m</option><option value="N·mm">N·mm</option><option value="kgf·cm">kgf·cm</option><option value="ozf·in">ozf·in</option></select></label></div>
+          <label class="check"><input type="checkbox" id="bench-drag" checked><span>토크 데이터로 항력도 보정</span></label>
+          <p class="fine" id="bench-parse"></p>
+          <div class="cal-buttons"><button class="primary" id="bench-run">공력 보정 계산</button><button class="ghost" id="bench-demo" title="현재 도안으로 만든 가상 시험대 기록을 채웁니다">시험용 가상 데이터</button></div>
+          <details class="cal-help"><summary>측정 방법</summary><ol>
+            <li>시뮬레이터에서 측정할 도안을 고르고 직경·회전축을 실제와 맞춥니다.</li>
+            <li>환경 탭의 온도·기압·습도를 시험 당시 값으로 입력합니다(공기 밀도 보정).</li>
+            <li>프로펠러 아래·뒤로 최소 지름의 1.5배 이상 비워 두고(벽·바닥 간섭 방지) 시험대를 고정합니다.</li>
+            <li>2,000 RPM부터 최대까지 500 RPM 간격 정도로 단계 운전하고 각 단계에서 2–3초 안정 후 기록합니다.</li>
+            <li>RPM은 광학 센서 값이 가장 정확합니다. 전압·전류를 함께 기록하면 모터+ESC 효율을 얻습니다.</li>
+            <li>로그 전체(시간열)를 그대로 넣어도 RPM 단계별로 평균합니다.</li>
+          </ol></details>
+        </div>
+        <div class="cal-result">
+          <div class="cal-cards" id="bench-cards"><p class="fine">시험대의 추력·토크로 익형 양력·항력 배율을 맞춥니다. 저장하면 호버 RPM, 동력, 받음각, 소음 예측 전체에 적용되고, 전압·전류가 있으면 비행 시간 계산에 실측 효율을 씁니다. 소음 녹음 보정은 이 공력 보정 위에서 계산하는 것이 가장 정확합니다.</p></div>
+          <canvas id="bench-chart" height="220"></canvas>
+          <canvas id="bench-eta" height="120"></canvas>
+          <div class="cal-buttons"><button class="primary" id="bench-save" disabled>이 공력 보정 저장 · 적용</button></div>
+        </div>
+      </div>
+      <div class="cal-saved"><div class="spec-head"><span>저장된 공력 보정</span></div><ul id="bench-list"></ul></div>
+      </div>
+      <div data-pane-body="sound" hidden>
+      <div class="cal-grid">
+        <div class="cal-form">
+          <p class="cal-cond" id="cal-cond"></p>
+          <label>호버 녹음 WAV<input type="file" id="cal-rec" accept=".wav,audio/wav"></label>
+          <div class="field-row two"><label>분석 시작 (초)<input type="number" id="cal-start" value="2" min="0" step="0.5"></label><label>분석 길이 (초)<input type="number" id="cal-dur" value="20" min="1" step="1"></label></div>
+          <label>음압 보정 방법<select id="cal-method"><option value="calibrator">교정기 녹음 (1 kHz)</option><option value="meter">같은 구간 소음계 LAeq</option><option value="offset">보정 상수 직접 입력</option></select></label>
+          <div data-cal="calibrator"><div class="field-row two"><label>교정기 WAV<input type="file" id="cal-cal" accept=".wav,audio/wav"></label><label>교정 레벨<select id="cal-ref"><option value="94">94 dB</option><option value="114">114 dB</option></select></label></div></div>
+          <div data-cal="meter" hidden><label>소음계 LAeq dB(A)<input type="number" id="cal-meter" step="0.1"></label></div>
+          <div data-cal="offset" hidden><label>보정 상수 dB <small>(dB SPL = dBFS + 상수)</small><input type="number" id="cal-offset" step="0.01"></label></div>
+          <label>배경 소음 WAV (선택 · 같은 위치·게인, 모터 정지)<input type="file" id="cal-bg" accept=".wav,audio/wav"></label>
+          <label>실측 RPM (선택 · 비우면 스펙트럼에서 자동 검출)<input type="number" id="cal-rpm" min="0" step="10"></label>
+          <div class="cal-buttons"><button class="primary" id="cal-run">녹음 분석 · 보정값 계산</button><button class="ghost" id="cal-demo" title="현재 예측으로 만든 가상 녹음을 내려받아 절차를 시험합니다">시험용 가상 녹음</button></div>
+          <details class="cal-help"><summary>측정 방법</summary><ol>
+            <li>시뮬레이터의 공간·기체 위치·마이크 위치·질량을 실제 측정과 똑같이 맞춥니다.</li>
+            <li>측정용 마이크(무지향, 평탄 응답)를 같은 위치에 두고 게인을 고정합니다. 클리핑이 없도록 여유를 둡니다.</li>
+            <li>같은 게인으로 교정기(94 dB, 1 kHz)를 10초 녹음합니다.</li>
+            <li>모터를 끈 상태로 배경 소음을 20초 녹음합니다.</li>
+            <li>안정 호버를 30초 이상 녹음하고, 이륙 직후를 피해 시작 시각을 지정합니다.</li>
+            <li>같은 조건으로 2–3회 반복해 각각 보정해 보면 측정 반복성을 확인할 수 있습니다.</li>
+          </ol></details>
+        </div>
+        <div class="cal-result">
+          <div class="cal-cards" id="cal-cards"><p class="fine">녹음을 분석하면 측정값과 모델 예측을 비교합니다. 보정은 <b>음원 보정</b>(양력 계수, BPF 배음별 톤 레벨, 1/3 옥타브별 광대역 레벨)으로 저장되어 다른 공간·마이크 위치에도 적용됩니다.</p></div>
+          <canvas id="cal-chart" height="210"></canvas>
+          <canvas id="cal-tones" height="130"></canvas>
+          <div class="cal-buttons"><button class="primary" id="cal-save" disabled>이 보정 저장 · 적용</button></div>
+        </div>
+      </div>
+      <div class="cal-saved"><div class="spec-head"><span>저장된 보정</span><span><button class="ghost" id="cal-export">JSON 내보내기</button> <label class="ghost upload-inline">JSON 가져오기<input type="file" id="cal-import" accept=".json,application/json" hidden></label></span></div><ul id="cal-list"></ul></div>
+      </div>
+    </div>
+    <div class="sheet-body" data-sheet-body="optim" hidden>
+      <div class="cal-grid">
+        <div class="cal-form">
+          <p class="cal-cond" id="opt-cond"></p>
+          <div class="field-row two"><label>최소 지름 mm<input type="number" id="opt-dmin" min="120" max="318" step="1" value="180"></label><label>최대 지름 mm<input type="number" id="opt-dmax" min="120" max="318" step="1" value="254"></label></div>
+          <label>날개 수</label>
+          <div class="opt-blades"><label class="check"><input type="checkbox" data-blades="2" checked><span>2</span></label><label class="check"><input type="checkbox" data-blades="3" checked><span>3</span></label><label class="check"><input type="checkbox" data-blades="4" checked><span>4</span></label><label class="check"><input type="checkbox" data-blades="5" checked><span>5</span></label></div>
+          <div class="field-row two"><label>최소 끝 시위 mm <small>(3D 프린트 한계)</small><input type="number" id="opt-minchord" min="3" max="30" step="0.5" value="8"></label><label>허용 실속 %<input type="number" id="opt-stall" min="0" max="30" step="1" value="8"></label></div>
+          <div class="field-row two"><label>동력 한도 <small>(현재 도안 대비 %)</small><input type="number" id="opt-power" min="80" max="300" step="5" value="130"></label><label>탐색 정도<select id="opt-gens"><option value="8">빠름 (~20초)</option><option value="15" selected>표준 (~40초)</option><option value="25">정밀 (~70초)</option></select></label></div>
+          <label class="slider">조용함 ↔ 효율 <output id="opt-weight-out"></output><input type="range" id="opt-weight" min="0" max="3" step="0.25" value="1"></label>
+          <p class="hint">목표: 호버 중인 F450 주변 2 m의 세 지점(옆·45° 아래·바로 아래) 평균 dB(A), 자유 공간, 4로터·암 간섭·모터음 포함. 효율 가중 1 = 동력 2배를 3 dB 손해로 계산. 모터 KV·셀·질량은 현재 설정을 씁니다.</p>
+          <div class="cal-buttons"><button class="primary" id="opt-run">최적 설계 찾기</button><button class="ghost" id="opt-stop" disabled>중지</button></div>
+          <p class="fine" id="opt-progress"></p>
+        </div>
+        <div class="cal-result">
+          <canvas id="opt-chart" height="150"></canvas>
+          <div class="table-wrap"><table><thead><tr><th>순위</th><th>날개</th><th>지름</th><th>P/D</th><th>호버 RPM</th><th>동력(4)</th><th>평균 dB(A)</th><th>옆/45°/아래</th><th>현재 대비</th><th></th></tr></thead><tbody id="opt-body"></tbody></table></div>
+          <canvas id="opt-shape" height="170"></canvas>
+          <p class="fine" id="opt-note"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="./sim/sim.js"></script>
+</body>
+</html>

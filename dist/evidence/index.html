@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rotor Lab | 실제 소리 비교</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,'Malgun Gothic',sans-serif;background:#102130;color:#f1f6fa}body{margin:0}main{max-width:1000px;margin:auto;padding:clamp(24px,6vw,72px)}a{color:#79e6d6}h1{font-size:clamp(36px,6vw,62px);line-height:1.1;margin:.5em 0 .3em}h2{margin:0 0 .75em}p{line-height:1.65;color:#c2d2df}.accent{color:#79e6d6}.section{margin-top:36px;padding-top:24px;border-top:1px solid #365467}button,select{font:inherit;border:1px solid #5b8294;border-radius:6px;padding:9px 14px;background:#193647;color:#fff;margin:4px 5px 4px 0}button:enabled{cursor:pointer}button:disabled{opacity:.5}button:focus-visible,select:focus-visible{outline:2px solid #79e6d6;outline-offset:2px}.scroll{overflow:auto}table{width:100%;text-align:left;border-collapse:collapse;min-width:610px}th,td{padding:11px;border-bottom:1px solid #365467}summary{cursor:pointer;color:#79e6d6}small{color:#c2d2df}
+</style>
+<main>
+<a href="../index.html">← 3D 시뮬레이터</a>
+<h1>F450 실제 소리 비교</h1>
+<p>기본형과 분홍색 토로이달형을 녹화한 후반 회전 구간을 3초씩 비교했습니다.</p>
+<section class="section" aria-labelledby="listen-title">
+<h2 id="listen-title">블라인드 청취</h2>
+<label for="pair">녹음 쌍</label> <select id="pair"><option value="B">비교 B</option><option value="A">비교 A</option></select>
+<p>두 소리는 RMS를 맞춰 재생합니다. 같은 볼륨에서 어느 소리가 덜 거슬리는지 골라 주세요.</p>
+<div><button id="play-a" disabled>소리 1 재생</button><button id="play-b" disabled>소리 2 재생</button></div>
+<div><button data-vote="0" disabled>소리 1 선호</button><button data-vote="1" disabled>소리 2 선호</button><button data-vote="tie" disabled>차이 없음</button><button id="next" disabled>다음 참가자</button></div>
+<p id="status" aria-live="polite">음원을 불러오는 중입니다.</p>
+</section>
+<details class="section"><summary>비교 데이터와 원본 음량으로 듣기</summary>
+<p>주파수 피크는 80~6,000 Hz에서 에너지가 가장 큰 성분입니다. dBFS는 녹음 레벨이며, 앱 표시는 영상 속 휴대폰에서 읽은 세 시점의 중앙값입니다.</p>
+<div class="scroll"><table><thead><tr><th>녹음</th><th>강한 성분</th><th>중심 주파수</th><th>2~6 kHz</th><th>RMS</th><th>앱 표시</th><th>원본 음원</th></tr></thead><tbody id="results"></tbody></table></div>
+<small>같은 촬영용 휴대폰을 사용했습니다. 거리, 추력, RPM, 녹음 자동 게인, 앱 교정 상태는 확인되지 않았습니다.</small>
+</details>
+</main>
+<script type="module" src="./listen.js"></script>
+</html>

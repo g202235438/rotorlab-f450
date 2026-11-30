@@ -1,0 +1,18 @@
+import * as THREE from 'three';
+import {STLExporter} from 'three/addons/exporters/STLExporter.js';
+import {zipSync,strToU8} from 'three/addons/libs/fflate.module.js';
+import {conventionalGeometry,toroidalGeometry,prepareModel} from '../dist/model.js';
+import {mkdir,writeFile} from 'node:fs/promises';
+await mkdir('tests/fixtures',{recursive:true});
+const normal=prepareModel(conventionalGeometry(),'Y',254).object;
+normal.rotation.x=Math.PI/2;normal.updateMatrixWorld(true);
+const stl=new STLExporter().parse(normal,{binary:true});
+await writeFile('tests/fixtures/QA_standard_254mm.stl',new Uint8Array(stl.buffer));
+const loop=prepareModel(toroidalGeometry(),'Y',254).object;
+loop.rotation.x=Math.PI/2;loop.updateMatrixWorld(true);
+const vertices=[],triangles=[];const v=new THREE.Vector3();
+loop.traverse(o=>{if(!o.isMesh)return;const p=o.geometry.getAttribute('position'),base=vertices.length;for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld).divideScalar(25.4);vertices.push(`<vertex x="${v.x}" y="${v.y}" z="${v.z}"/>`);}const ix=o.geometry.index;const count=ix?ix.count:p.count;for(let i=0;i<count;i+=3)triangles.push(`<triangle v1="${base+(ix?ix.getX(i):i)}" v2="${base+(ix?ix.getX(i+1):i+1)}" v3="${base+(ix?ix.getX(i+2):i+2)}"/>`);});
+const model=`<?xml version="1.0" encoding="UTF-8"?><model unit="inch" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><resources><object id="1" type="model"><mesh><vertices>${vertices.join('')}</vertices><triangles>${triangles.join('')}</triangles></mesh></object></resources><build><item objectid="1"/></build></model>`;
+const archive=zipSync({'[Content_Types].xml':strToU8('<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>'),'_rels/.rels':strToU8('<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel-1" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>'),'3D/3dmodel.model':strToU8(model)});
+await writeFile('tests/fixtures/QA_toroidal_254mm_inch.3mf',archive);
+console.log('Created STL (Z axis) and 3MF (inch units) fixtures, both 254 mm diameter.');

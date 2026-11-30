@@ -1,0 +1,5 @@
+trial,variant,source_file,start_s,end_s,meter_0_dB,meter_1_dB,meter_2_dB,clip
+A,standard,4a.mp4,13,16,74.4,75.7,74.9,a-standard.wav
+A,pink,3a.mp4,19,22,79.7,76.0,74.8,a-pink.wav
+B,standard,KakaoTalk_20261130_214424537.mp4,23,26,76.9,79.3,77.2,b-standard.wav
+B,pink,KakaoTalk_20261130_214419440.mp4,17,20,76.2,77.6,80.6,b-pink.wav
