@@ -14,6 +14,7 @@ npm run dev
 
 - [실제 녹음 비교 · A/B 청취](http://127.0.0.1:5174/evidence/index.html)
 - [3D 시뮬레이터](http://127.0.0.1:5174/)
+- [설계 예시 갤러리](http://127.0.0.1:5174/examples/index.html)
 - [상세 실험실](http://127.0.0.1:5174/lab.html)
 - [실물 시연 영상 6초](media/demo.mp4) · 기본형 3초, 분홍형 3초 순서
 
@@ -41,6 +42,15 @@ npm run dev
 
 고음 비중의 감소는 덜 날카롭게 들릴 수 있다는 가설을 뒷받침합니다. 청취 선호는 비교 페이지에서 A/B 음원을 같은 RMS로 맞춰 재생한 뒤 투표로 기록할 수 있습니다. 제출 시점에는 청취 선호 결과가 수집되지 않았습니다. [드론 소음과 청감 실험 연구](https://doi.org/10.3390/ijerph19063152)
 
+## 근거와 재현 범위
+
+| 확인할 내용 | 자료 | 검증 범위 |
+|---|---|---|
+| 3D 형상과 예상값 | [시뮬레이터 문서](SIMULATOR.md), [STL](hover/), [모델 재계산](tools/compare-presets.mjs) | 1.4 kg 자유 공간 호버 조건의 모델 예측 |
+| 실물 회전과 녹음 | [시연 영상](media/demo.mp4), [비교 구간](evidence/windows.csv), [음향 결과](dist/evidence/results.json) | 두 녹음 쌍의 후반 3초 |
+| 저감 목표와 변형 예시 | [설계도](dist/examples/assets/) | 모터당 350 gf 기준, 3 dBA 저감 목표 |
+| 듣기 선호 | [블라인드 청취 페이지](http://127.0.0.1:5174/evidence/index.html) | 참가자 투표로 확인 가능, 기존 선호도 미집계 |
+
 ## 재현
 
 ```sh
@@ -56,4 +66,4 @@ python tools/analyze_clips.py
 
 ## 설계 예시와 후속 평가 기준
 
-[기본형·토로이달형·덕트형](media/concepts/q5.png)의 구조 비교와 [폭을 줄인 3엽](media/concepts/q1.png), [끝단 하중 완화 2엽](media/concepts/q2.png), [하중 분산 2엽](media/concepts/q3.png), [부분 톱니 2엽](media/concepts/q4.png)의 개념도를 포함했습니다. 덕트형은 형상 비교 자료로 제공됩니다. 설계도의 350 gf(약 3.43 N)는 1.4 kg 기체가 수평 호버한다고 가정한 모터당 추력이고, 3 dBA 감소는 후속 시험 목표입니다.
+[기본형·토로이달형·덕트형](dist/examples/assets/q5.png)의 구조 비교와 [폭을 줄인 3엽](dist/examples/assets/q1.png), [끝단 하중 완화 2엽](dist/examples/assets/q2.png), [하중 분산 2엽](dist/examples/assets/q3.png), [부분 톱니 2엽](dist/examples/assets/q4.png)의 개념도를 포함했습니다. 덕트형은 형상 비교 자료로 제공됩니다. 설계도의 350 gf(약 3.43 N)는 1.4 kg 기체가 수평 호버한다고 가정한 모터당 추력이고, 3 dBA 감소는 후속 시험 목표입니다.
