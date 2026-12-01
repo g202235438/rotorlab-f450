@@ -8,17 +8,17 @@ F450 프로펠러의 형상과 예상 소음을 시뮬레이터에서 비교하�
 
 ## 데모 실행
 
-Node.js가 설치된 환경에서 저장소 최상위 폴더를 열고 다음을 실행합니다. 웹 실행에 필요한 Three.js 파일은 저장소에 포함되어 있어 처음 실행에도 네트워크 연결이 필요 없습니다.
+**[Rotor Lab 3D 시뮬레이터 열기](https://g202235438.github.io/rotorlab-f450/)**
 
-```sh
-npm run dev
-```
+링크를 누르면 브라우저에서 바로 실행됩니다.
 
-- [실제 녹음 비교 · A/B 청취](http://127.0.0.1:5174/evidence/index.html)
-- [3D 시뮬레이터](http://127.0.0.1:5174/)
-- [설계 예시 갤러리](http://127.0.0.1:5174/examples/index.html)
-- [상세 실험실](http://127.0.0.1:5174/lab.html)
+- [설계 예시 갤러리](https://g202235438.github.io/rotorlab-f450/examples/)
+- [실제 녹음 비교 · A/B 청취](https://g202235438.github.io/rotorlab-f450/evidence/)
+- [상세 실험실](https://g202235438.github.io/rotorlab-f450/lab.html)
 - [실물 시연 영상 6초](media/demo.mp4) · 기본형 3초, 분홍형 3초 순서
+
+프로젝트를 내려받아 로컬에서 실행하려면 Node.js 환경에서 `npm run dev`를 사용하세요.
+
 
 ## 시뮬레이션에서 후보 비교
 
